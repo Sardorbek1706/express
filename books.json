@@ -1,0 +1,14 @@
+[
+  {
+    "id": "b2",
+    "title": "JavaScript Fundamentals",
+    "author": "Jane Doe",
+    "year": 2023
+  },
+  {
+    "id": "b3",
+    "title": "Learning HTML & CSS",
+    "author": "Alex Smith",
+    "year": 2022
+  }
+]
