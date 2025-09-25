@@ -1,30 +1,12 @@
-app.get('/test-all', (req, res) => {
-  let result = {};
-  const books = readBooks();
-  result.getAll = books;
-  const newBook = { title: "Test Kitob", author: "Test Muallif", year: 2025 };
-  const newBookObj = { id: generateId(), ...newBook };
-  books.push(newBookObj);
-  writeBooks(books);
-  result.post = newBookObj;
-  const getById = books.find(b => b.id === newBookObj.id);
-  result.getById = getById;
-  const updatedBook = { id: newBookObj.id, title: "Yangilangan Kitob", author: "Test Muallif", year: 2026 };
-  const index = books.findIndex(b => b.id === newBookObj.id);
-  books[index] = updatedBook;
-  writeBooks(books);
-  result.put = updatedBook;
-  books.splice(index, 1);
-  writeBooks(books);
-  result.delete = { message: "Kitob o‘chirildi", id: newBookObj.id };
 
-  res.json(result);
-});
 const express = require("express");
 const fs = require("fs");
 
 const PORT = 3000;
 const DB_FILE = "books.json";
+
+const app = express();
+app.use(express.json());
 
 if (!fs.existsSync(DB_FILE)) {
   const defaultBooks = [
@@ -47,81 +29,89 @@ function generateId() {
   return Math.random().toString(36).substr(2, 9);
 }
 
-
-const app = express();
-app.use(express.json());
-
 app.get("/books", (req, res) => {
-  const books = readBooks();
-  res.json(books);
+  res.json(readBooks());
 });
 
 app.get("/books/:id", (req, res) => {
   const books = readBooks();
   const book = books.find(b => b.id === req.params.id);
   if (!book) {
-    return res.status(404).json({ message: "Kitob topilmadi" });
+    return res.status(404).json({ message: "Kitob yoq" });
   }
   res.json(book);
 });
 
 app.post("/books", (req, res) => {
-  try {
-    const data = req.body;
-    if (!data || typeof data !== 'object') {
-      return res.status(400).json({ message: "JSON formatda yuboring" });
-    }
-    if (!data.title || !data.author || !data.year) {
-      return res.status(400).json({ message: "Noto‘g‘ri ma’lumot" });
-    }
-    const books = readBooks();
-    const newBook = { id: generateId(), ...data };
-    books.push(newBook);
-    writeBooks(books);
-    res.status(201).json(newBook);
-  } catch (err) {
-    res.status(500).json({ message: "Server xatosi", error: err.message });
+  const { title, author, year } = req.body;
+  if (!title || !author || !year) {
+    return res.status(400).json({ message: "notugri malumot" });
   }
+  const books = readBooks();
+  const newBook = { id: generateId(), title, author, year };
+  books.push(newBook);
+  writeBooks(books);
+  res.status(201).json(newBook);
 });
 
 app.put("/books/:id", (req, res) => {
-  try {
-    const data = req.body;
-    if (!data || typeof data !== 'object') {
-      return res.status(400).json({ message: "JSON formatda yuboring" });
-    }
-    if (!data.title || !data.author || !data.year) {
-      return res.status(400).json({ message: "Noto‘g‘ri ma’lumot" });
-    }
-    const books = readBooks();
-    const index = books.findIndex(b => b.id === req.params.id);
-    if (index === -1) {
-      return res.status(404).json({ message: "Kitob topilmadi" });
-    }
-    const updatedBook = { id: req.params.id, ...data };
-    books[index] = updatedBook;
-    writeBooks(books);
-    res.json(updatedBook);
-  } catch (err) {
-    res.status(500).json({ message: "Server xatosi", error: err.message });
+  const { title, author, year } = req.body;
+  if (!title || !author || !year) {
+    return res.status(400).json({ message: "Xato,notugri malumot" });
   }
+  const books = readBooks();
+  const index = books.findIndex(b => b.id === req.params.id);
+  if (index === -1) {
+    return res.status(404).json({ message: "Kitob yoq" });
+  }
+  const updatedBook = { id: req.params.id, title, author, year };
+  books[index] = updatedBook;
+  writeBooks(books);
+  res.json(updatedBook);
 });
 
 app.delete("/books/:id", (req, res) => {
   const books = readBooks();
   const index = books.findIndex(b => b.id === req.params.id);
   if (index === -1) {
-    return res.status(404).json({ message: "Kitob topilmadi" });
+    return res.status(404).json({ message: "Kitob yoq" });
   }
+  const deleted = books.splice(index, 1);
+  writeBooks(books);
+  res.json({ message: "Kitob ochdi", deleted });
+});
+
+app.get("/test-all", (req, res) => {
+  const result = {};
+  let books = readBooks();
+
+  result.getAll = books;
+
+  const newBook = { id: generateId(), title: "Test Kitob", author: "Test Muallif", year: 2025 };
+  books.push(newBook);
+  writeBooks(books);
+  result.post = newBook;
+
+  const getById = books.find(b => b.id === newBook.id);
+  result.getById = getById;
+
+  const updatedBook = { id: newBook.id, title: "Yangi Kitob", author: "kimdir", year: "Qachondir"};
+  const index = books.findIndex(b => b.id === newBook.id);
+  books[index] = updatedBook;
+  writeBooks(books);
+  result.put = updatedBook;
+
   books.splice(index, 1);
   writeBooks(books);
-  res.json({ message: "Kitob o‘chirildi" });
+  result.delete = { message: "Kitob ochpdi", id: newBook.id };
+
+  res.json(result);
 });
 
 app.use((req, res) => {
-  res.status(404).json({ message: "Not Found" });
+  res.status(404).json({ message: "xatolik" });
 });
 
 app.listen(PORT, () => {
-  console.log(`Server http://localhost:${PORT} da ishlayapti`);
+  console.log(`Server http://localhost:${PORT} da islayapti`);
 });
